@@ -87,6 +87,8 @@ environment {
 
 ## 片付け
 
-- 片付けの状況: 後で行う（予定の時期: 2026-12-01 中）
-- `terraform destroy` の最後の行: （片付け後に記入）
-- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）: （片付け後に記入）
+- 片付けの状況：済（2026-12-01）
+- `terraform destroy` の最終行：`Apply complete! Resources: 0 added, 0 changed, 37 destroyed.`（destroy plan を作成して apply。CloudFront の削除に 9分18秒かかった）
+- state 用のバケットの削除（`delete-state-bucket.sh` の最終行。バケット名に含まれるアカウント ID は伏せます）：`バケット simplechat-tfstate-<ACCOUNT_ID>-us-east-1 を削除しました。`（Versions 46 件・DeleteMarkers 30 件を削除）
+- Secrets Manager のシークレット `simplechat/gemini-api-key` を削除した（削除日時：2026-12-01T10:52:32 UTC）。
+- 残存確認：CLI で S3・Lambda・API Gateway・Cognito・Secrets Manager が空、CloudFront は None を確認した。

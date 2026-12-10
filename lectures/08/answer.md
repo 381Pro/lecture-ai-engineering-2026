@@ -17,15 +17,18 @@
 
 ## 宿題
 
-- 取り組んだレベル：発展
+- 取り組んだレベル：実装
+- 選んだ理由：発展は GitHub Actions シークレット GEMINI_API_KEY の登録が必須だが、登録しない方針のため実施しない。実装は Codespaces シークレット（設定済み）のみで実行でき、Actions シークレットの登録は不要なため、登録を必要としない最も高いレベルである実装を選んだ。
 - やったこと：
-  - lectures/08/gate.yml の内容を確認した（name: 品質ゲート、on: pull_request / workflow_dispatch、permissions: contents: read、段階0はAPIキーなしで走り、段階1は GEMINI_API_KEY が登録してあれば走り、なければ警告を出す）。
-  - Actionsシークレット GEMINI_API_KEY の登録を試みた。Codespace内で、キーの値を画面に出さずに `printf '%s' "$GEMINI_API_KEY" | gh secret set GEMINI_API_KEY --repo 381Pro/lecture-ai-engineering-2026` を実行したが、HTTP 403（Resource not accessible by integration）で失敗した（終了コード 1）。`gh secret list` も同じ 403 だった。Codespacesのトークンにはシークレット管理の権限がない。
-  - GitHub Web UIの Actions secrets ページを確認したところ「This repository has no secrets.」で、GEMINI_API_KEY は未登録だった。Web UIでの登録は、キーの値を画面に表示せずに入力する手段がないため行わなかった。
-  - そのため、.github/workflows/gate.yml の追加と、別ブランチ lec08-gate-test での✗／✓確認は行わなかった。
+  - app/gate.py の check_answer にルール `cited_pages_retrieved` を追加した。回答に書いた出典ページ（回, ページ）がすべて検索で取得したページに含まれるとき True になる（`bool(cited) and cited <= retrieved`）。
+  - 出典の抽出（CITATION）をタイトル付きの出典（例：第2回・MLOps入門PDF p.51）にも対応させ、（回, ページ）の組を取り出すようにした。従来の正規表現は回番号しか取り出せず、タイトル付きの出典に一致しなかった。
+  - CHECK_NAMES に "cited_pages_retrieved": "引用ページが検索済み" を追加した。
+  - `expected_lecture` は cited が（回, ページ）の組になったため、回番号の集合で判定するようにした（`expect_lecture in {lec for lec, _page in cited}`）。
+- 確認：
+  - 指示の検証コマンドを実行し、想定どおり 5 項目すべて True になることを確認した（citation / searched / no_search_error / expected_lecture / cited_pages_retrieved）。
+  - `uv run --with mlflow==3.18.0 python -m app.gate --name ルールを追加` を実行した。段階0の pytest は 34 passed、段階1の退行ケース 3 件はすべて合格し、新ルール「引用ページが検索済み」は 3 件とも ✓ だった。合格率 1.00、出典付与率 1.00、検索エラーの割合 0.00。MLflow run「ルールを追加」（experiment: lec08-gate）に記録した。
+  - `uv run pytest -q` は 34 passed in 7.69s。
 - 結果：
-  - 発展は未完了。シークレット登録がブロックとなり、テストPRは出していない。✗／✓の確認もできていない。
-  - 演習分のPR（第8回 演習）のみ出す。
+  - 実装は完了。発展は未実施（Actions シークレット GEMINI_API_KEY を登録しない方針のため）。
 - 気づき・疑問：
-  - ゲートを変更側が書き換えられないようにする方法を調べた。フォークには現在、ブランチ保護ルール（Settings > Branches にルールなし）も CODEOWNERS ファイルもない（リポジトリ内に .github/ も CODEOWNERS もなし）。方法としては、main に対するブランチ保護（Rulesets）で「品質ゲート」チェックの必須化と、CODEOWNERS（例：`.github/workflows/ @381Pro`）でワークフロー変更のレビュー必須を組み合わせるのが考えられる。
-  - 疑問：Codespacesのトークンではシークレット登録ができない場合、学生はWeb UIで自分のキーを登録する想定なのか。
+  - 引用の正規表現が回番号しか取り出さないと、ページ単位のルールは書けない。出典の書き方（タイトル有無）に依存しないよう、正規表現は「第N回」と「PDF p.N」の両方を捉える必要がある。
